@@ -2290,6 +2290,7 @@ profile.owned = profile.owned || { skins: [0], roads: [0] };
 profile.upg = Object.assign({ life: 0, shield: 0, boost: 0, magnet: 0 }, profile.upg);
 profile.boosters = Object.assign({ shield: 0, boost: 0, life: 0 }, profile.boosters);
 profile.ach = profile.ach || {};
+profile.adDay = profile.adDay || { d: '', coins: 0, booster: 0 };
 profile.stats = Object.assign({ runs: 0, jumps: 0, slides: 0, smashes: 0, escapes: 0, eggs: 0, coins: 0 }, profile.stats);
 profile.goalLevel = profile.goalLevel || 0;
 if (!profile.owned.skins.includes(profile.skin)) profile.skin = 0;
@@ -2375,6 +2376,7 @@ function renderShop() {
       (n >= 3 ? '<span class="tag-done">FULL</span>' : `<button class="buy" data-bst="${k}" ${profile.wallet < b.cost ? 'disabled' : ''}>${coinTxt(b.cost)}</button>`) + '</div>';
   }
   L.innerHTML = h;
+  refreshAdButtons();
 }
 function renderAwards() {
   document.querySelectorAll('#awardTabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === awardTab));
@@ -2387,7 +2389,7 @@ function renderAwards() {
     const st = profile.ach[a.id] || 0, p = !st && a.p ? a.p() : null;
     h += `<div class="row${st === 2 ? ' claimed' : ''}"><svg class="ic"><use href="#i-trophy" fill="${st ? '#ffc531' : '#6a5a48'}" style="color:${st ? '#ffc531' : '#6a5a48'}"/></svg><div><b>${a.name}</b><small>${a.desc}</small>` +
       (p ? `<div class="prog"><i style="width:${Math.min(100, p[0] / p[1] * 100)}%"></i></div>` : '') + '</div>' +
-      (st === 1 ? `<button class="buy claim" data-claim="${a.id}">CLAIM ${coinTxt(a.r)}</button>` : st === 2 ? '<span class="tag-done">DONE</span>' : `<span class="reward">${coinTxt(a.r)}</span>`) + '</div>';
+      (st === 1 ? `<div style="display:flex;flex-direction:column;gap:4px"><button class="buy claim" data-claim="${a.id}">CLAIM ${coinTxt(a.r)}</button>` + (Ads.rewardedReady() ? `<button class="buy ad" data-claim2="${a.id}"><span class="ad-tag">AD</span> 2× ${coinTxt(a.r * 2)}</button>` : '') + '</div>' : st === 2 ? '<span class="tag-done">DONE</span>' : `<span class="reward">${coinTxt(a.r)}</span>`) + '</div>';
   }
   L.innerHTML = h;
 }
@@ -2399,6 +2401,7 @@ function wireProgression() {
     renderShop();
   });
   $('awardList').addEventListener('click', (e) => {
+    const b2 = e.target.closest('button[data-claim2]'); if (b2) { adDoubleClaim(b2.dataset.claim2); return; }
     const b = e.target.closest('button[data-claim]'); if (!b) return;
     const a = ACH.find((x) => x.id === b.dataset.claim); profile.ach[a.id] = 2; profile.wallet += a.r; saveProfile(); sfx('egg'); refreshWallets(); renderAwards();
   });
@@ -2443,8 +2446,107 @@ function updateVillain(dt) {
   $('vig').style.opacity = state === 'playing' || state === 'dying' ? clamp((chase - 0.45) * 1.8, 0, 1) * (0.75 + Math.sin(t * 8) * 0.25) : 0;
 }
 
+
+/* ------------------------------------------------------------ ads (see ads.js) */
+const revive = { on: false, t: 0, iv: 0 };
+let overCoins = 0, doubled = false;
+function adToday() {
+  const d = new Date().toISOString().slice(0, 10);
+  if (profile.adDay.d !== d) profile.adDay = { d, coins: 0, booster: 0 };
+  return profile.adDay;
+}
+function adLeft(k) { return Math.max(0, AD_CFG.daily[k] - adToday()[k]); }
+function offerRevive() {
+  revive.on = true; revive.t = 5;
+  setState('paused'); show('revive'); $('hud').hidden = true;
+  const tick = () => {
+    $('rvNum').textContent = Math.ceil(revive.t);
+    $('rvArc').style.strokeDashoffset = (289 * (1 - revive.t / 5)).toFixed(1);
+  };
+  tick(); clearInterval(revive.iv);
+  revive.iv = setInterval(() => { revive.t -= 0.1; tick(); if (revive.t <= 0) declineRevive(); }, 100);
+}
+function closeRevive() { clearInterval(revive.iv); revive.on = false; show(null); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); }
+function declineRevive() { if (!revive.on) return; closeRevive(); setState('dying'); }
+async function acceptRevive() {
+  if (!revive.on) return;
+  clearInterval(revive.iv);
+  const ok = await Ads.showRewarded();
+  closeRevive();
+  if (!ok) { setState('dying'); return; }
+  // back on your feet: one heart, a shield, a clear road and the T-Rex pushed back
+  lives = Math.max(lives, 1); caught = false; chase = 0.3; deathBy = 'crash';
+  invuln = 2.5; powers.shield = Math.max(powers.shield, 6); speed = Math.max(speed, 9); slowmo = 1;
+  for (const o of obstacles) if (o.active && o.wd - distance < 45 && o.wd - distance > -6) { o.active = false; o.mesh.visible = false; }
+  if (junction && junction.wdC - distance < 6) doTurn(junction.dir || (Math.random() < 0.5 ? -1 : 1));
+  villain.group.position.z = camera.position.z + 4;
+  resetEat(); run.revived = true;
+  if (dino.mixer) { dino.anim = null; playAnim(dino, 'Run', 0.2); }
+  if (villain.mixer) { villain.anim = null; playAnim(villain, 'Run', 0.2); }
+  setState('playing'); $('hud').hidden = false; clock.getDelta();
+  updateHud(true); toast('SECOND CHANCE', 'Keep running!'); sfx('power');
+}
+function refreshAdButtons() {
+  const b = $('oDouble');
+  if (b) { b.hidden = doubled || overCoins <= 0 || !Ads.rewardedReady(); $('oDoubleN').innerHTML = '+' + coinTxt(overCoins); }
+  const strip = $('adStrip');
+  if (strip) {
+    const rdy = Ads.rewardedReady(), c = adLeft('coins'), bo = adLeft('booster'), full = Object.values(profile.boosters).every((n) => n >= 3);
+    strip.innerHTML = `<button class="buy ad" data-ad="coins" ${!rdy || !c ? 'disabled' : ''}><span><span class="ad-tag">AD</span> FREE ${coinTxt(AD_CFG.freeCoins)}</span><small>${c} left today</small></button>` +
+      `<button class="buy ad" data-ad="booster" ${!rdy || !bo || full ? 'disabled' : ''}><span><span class="ad-tag">AD</span> FREE BOOSTER</span><small>${full ? 'boosters full' : bo + ' left today'}</small></button>`;
+  }
+}
+async function adFreeCoins() {
+  if (!adLeft('coins')) return;
+  if (!(await Ads.showRewarded())) return;
+  adToday().coins++; profile.wallet += AD_CFG.freeCoins; saveProfile(); sfx('egg'); refreshWallets();
+  toast('REWARD', `+${AD_CFG.freeCoins} coins`); renderShop();
+}
+async function adFreeBooster() {
+  if (!adLeft('booster')) return;
+  const open = Object.keys(BOOSTERS).filter((k) => profile.boosters[k] < 3);
+  if (!open.length) return;
+  if (!(await Ads.showRewarded())) return;
+  const k = pick(open); adToday().booster++; profile.boosters[k]++; saveProfile(); sfx('power');
+  toast('FREE BOOSTER', BOOSTERS[k].name); renderShop();
+}
+async function adDoubleCoins() {
+  if (doubled || overCoins <= 0) return;
+  if (!(await Ads.showRewarded())) return;
+  doubled = true; profile.wallet += overCoins; saveProfile(); sfx('egg'); refreshWallets();
+  $('oEarned').innerHTML = $('oEarned').innerHTML.replace(' earned', ' earned · <b style="color:#c58bff">+' + overCoins.toLocaleString() + ' bonus</b>');
+  refreshAdButtons();
+}
+async function adDoubleClaim(id) {
+  const a = ACH.find((x) => x.id === id); if (!a || profile.ach[a.id] !== 1) return;
+  if (!(await Ads.showRewarded())) return;
+  if (profile.ach[a.id] !== 1) return;
+  profile.ach[a.id] = 2; profile.wallet += a.r * 2; saveProfile(); sfx('egg'); refreshWallets(); renderAwards();
+}
+// interstitial only at a natural break: leaving the game-over screen
+async function leaveOver(next) {
+  if (state === 'over') await Ads.maybeInterstitial(profile.stats.runs);
+  next();
+}
+function wireAds() {
+  Ads.init({
+    open() { if (audio.ctx && audio.ctx.state === 'running') audio.ctx.suspend(); },
+    close() { if (audio.ctx && state !== 'paused') audio.ctx.resume(); clock.getDelta(); }
+  });
+  Ads.onChange(() => { refreshAdButtons(); if (!$('awards').hidden) renderAwards(); });
+  const click = (id, fn) => $(id).addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); fn(); });
+  click('rvWatch', acceptRevive);
+  click('rvSkip', declineRevive);
+  click('oDouble', adDoubleCoins);
+  $('adStrip').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-ad]'); if (!b || b.disabled) return;
+    e.stopPropagation(); sfx('click');
+    if (b.dataset.ad === 'coins') adFreeCoins(); else adFreeBooster();
+  });
+}
+
 /* ------------------------------------------------------------ game flow */
-const screens = ['loading', 'menu', 'charSel', 'journey', 'how', 'scores', 'settings', 'pause', 'over', 'shop', 'awards'];
+const screens = ['loading', 'menu', 'charSel', 'journey', 'how', 'scores', 'settings', 'pause', 'over', 'shop', 'awards', 'revive'];
 function show(id) { screens.forEach((s) => ($(s).hidden = s !== id)); }
 function setState(s) { prevState = state; state = s; }
 function startRun() {
@@ -2481,8 +2583,8 @@ function toastZone(z, force) {
   clearTimeout(toastZone.t); toastZone.t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 function score() { return Math.floor(distance * 5 + coinsRun * 20 + eggsRun * 500 + bonus); }
-function pauseGame() { if (state !== 'playing') return; setState('paused'); show('pause'); if (audio.ctx) audio.ctx.suspend(); }
-function resumeGame() { setState('playing'); show(null); $('hud').hidden = false; if (audio.ctx) audio.ctx.resume(); clock.getDelta(); }
+function pauseGame() { if (state !== 'playing' || revive.on) return; setState('paused'); show('pause'); if (audio.ctx) audio.ctx.suspend(); }
+function resumeGame() { if (revive.on) return; setState('playing'); show(null); $('hud').hidden = false; if (audio.ctx) audio.ctx.resume(); clock.getDelta(); }
 function goMenu() {
   resetEat();
   setState('menu'); $('hud').hidden = true; show('menu'); camMode = 'menu';
@@ -2511,6 +2613,7 @@ function gameOver() {
   $('oScore').textContent = sc.toLocaleString(); $('oBest').textContent = profile.best.toLocaleString();
   $('oCoins').textContent = coinsRun; $('oDist').textContent = d.toLocaleString() + ' m'; $('oEggs').textContent = eggsRun;
   $('newBest').hidden = !isBest;
+  Ads.runFinished(); overCoins = coinsRun; doubled = false; refreshAdButtons();
   $('oQuote').textContent = pick(['"EVERY FALL MAKES YOU STRONGER!"', '"LIFE FINDS A WAY TO RUN!"', '"THE JUNGLE NEVER ENDS."', '"FASTER. STRONGER. WILDER."']);
   show('over');
 }
@@ -2656,6 +2759,7 @@ function update(dt) {
   updateHud(false);
 }
 function updateDying(dt) {
+  if (!run.reviveAsked) { run.reviveAsked = true; if (Ads.rewardedReady()) { offerRevive(); return; } }
   dieT += dt;
   speed = damp(speed, 0, 3, dt); distance += speed * dt;
   if (air) { vy -= GRAV * dt; py = Math.max(0, py + vy * dt); if (py === 0) air = false; }
@@ -2908,6 +3012,7 @@ function wireUI() {
   const openSettings = () => { settingsReturn = state === 'paused' ? 'pause' : 'menu'; renderSettings(); show('settings'); };
   click('mSettings', openSettings); click('pSettings', openSettings);
   wireProgression();
+  wireAds();
   click('setBack', () => show(settingsReturn));
   click('mDino', () => { selIdx = profile.skin; setState('charSel'); camMode = 'select'; renderChar(); show('charSel'); });
   click('cBack', () => { setSkin(profile.skin); setState('menu'); camMode = 'menu'; show('menu'); });
@@ -2924,15 +3029,15 @@ function wireUI() {
   click('shopBack', () => { refreshMenu(); show('menu'); });
   click('mAwards', () => { renderAwards(); refreshWallets(); show('awards'); });
   click('awBack', () => { refreshMenu(); show('menu'); });
-  click('oShop', () => { goMenu(); renderShop(); show('shop'); });
+  click('oShop', () => leaveOver(() => { goMenu(); renderShop(); show('shop'); }));
   click('mJourney', () => { renderCards(); refreshWallets(); show('journey'); });
   click('jBack', () => show('menu'));
   click('btnPause', pauseGame);
   click('pResume', resumeGame);
   click('pRestart', () => { if (audio.ctx) audio.ctx.resume(); startRun(); });
   click('pMenu', goMenu);
-  click('oRetry', startRun);
-  click('oHome', goMenu);
+  click('oRetry', () => leaveOver(startRun));
+  click('oHome', () => leaveOver(goMenu));
   const tog = (id, key) => click(id, () => { settings[key] = !settings[key]; renderSettings(); saveSettings(); if (key === 'vibe' && settings.vibe) vibrate(40); });
   tog('tMusic', 'music'); tog('tSfx', 'sfx'); tog('tVibe', 'vibe');
   [...$('tQuality').children].forEach((b) => b.addEventListener('click', () => { settings.quality = b.dataset.q; renderSettings(); saveSettings(); applyQuality(); }));
@@ -3007,5 +3112,5 @@ async function boot() {
 }
 requestAnimationFrame(frame);
 boot();
-window.__diano = { get state() { return state; }, act, startRun, get distance() { return distance; }, get powers() { return powers; }, setZone: (i) => { profile.zone = i; }, chase: (v) => addChase(v), catchMe: () => { addChase(1); caught = true; deathBy = 'trex'; setState('dying'); dieT = 0; slowmo = 0.5; }, peekTrex: () => { debugV = true; }, bench: () => { const o = {}; for (const z of ['jungle', 'ruins', 'cave']) { const t0 = performance.now(); buildChunk(z); o[z] = Math.round(performance.now() - t0); } let t0 = performance.now(); buildJunction('jungle'); o.junction = Math.round(performance.now() - t0); o.pools = Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])); return o; }, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, geos: renderer.info.memory.geometries, chunks: chunks.length, perChunk: chunks.map((c) => c.children.length), cast: chunks.map((c) => c.children.filter((m) => m.castShadow).length), mats: chunks[2] && chunks[2].children.map((m) => (m.material.name || (m.material.map && m.material.map.image && m.material.map.image.src ? m.material.map.image.src.split('/').pop() : '') || m.material.type) + ':' + m.geometry.index.count / 3) }), jct: () => { for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].userData.wd > distance + 4) { freeChunk(chunks[i]); chunks.splice(i, 1); } obstacles.forEach((o) => { o.active = false; o.mesh.visible = false; }); nextChunk = Math.max(...chunks.map((c) => c.userData.wd)) + CHUNK; nextJunctionAt = 0; forceJ = true; ensureChunks(); forceJ = false; }, toJunction: () => { if (junction) distance = junction.wdC - 12; }, get junction() { return !!junction; }, gift: (n) => { profile.wallet += n; saveProfile(); refreshWallets(); } };
+window.__diano = { get state() { return state; }, act, startRun, get distance() { return distance; }, get powers() { return powers; }, setZone: (i) => { profile.zone = i; }, chase: (v) => addChase(v), catchMe: () => { addChase(1); caught = true; deathBy = 'trex'; setState('dying'); dieT = 0; slowmo = 0.5; }, peekTrex: () => { debugV = true; }, bench: () => { const o = {}; for (const z of ['jungle', 'ruins', 'cave']) { const t0 = performance.now(); buildChunk(z); o[z] = Math.round(performance.now() - t0); } let t0 = performance.now(); buildJunction('jungle'); o.junction = Math.round(performance.now() - t0); o.pools = Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.length])); return o; }, info: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, geos: renderer.info.memory.geometries, chunks: chunks.length, perChunk: chunks.map((c) => c.children.length), cast: chunks.map((c) => c.children.filter((m) => m.castShadow).length), mats: chunks[2] && chunks[2].children.map((m) => (m.material.name || (m.material.map && m.material.map.image && m.material.map.image.src ? m.material.map.image.src.split('/').pop() : '') || m.material.type) + ':' + m.geometry.index.count / 3) }), jct: () => { for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].userData.wd > distance + 4) { freeChunk(chunks[i]); chunks.splice(i, 1); } obstacles.forEach((o) => { o.active = false; o.mesh.visible = false; }); nextChunk = Math.max(...chunks.map((c) => c.userData.wd)) + CHUNK; nextJunctionAt = 0; forceJ = true; ensureChunks(); forceJ = false; }, toJunction: () => { if (junction) distance = junction.wdC - 12; }, get junction() { return !!junction; }, gift: (n) => { profile.wallet += n; saveProfile(); refreshWallets(); }, runCoins: (n) => { coinsRun += n; } };
 })();

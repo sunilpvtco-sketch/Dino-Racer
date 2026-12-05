@@ -233,6 +233,20 @@ button{font:inherit;color:inherit}
 #turnHint .r{animation-delay:.3s}
 #turnHint[data-dir="-1"] .r,#turnHint[data-dir="1"] .l{opacity:.25;animation:none}
 #turnHint[data-dir="-1"] .l,#turnHint[data-dir="1"] .r{animation:none;transform:scale(1.25);filter:drop-shadow(0 0 10px #ffd24a)}
+.btn-ad{background:linear-gradient(#c58bff,#8a3df0 50%,#5a1cb8);border:2px solid #2a0b66;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #2a0b66,0 12px 20px rgba(0,0,0,.45);font-size:17px;padding:10px 14px}
+.ad-tag{display:inline-block;padding:1px 6px;border-radius:6px;background:#ffd24a;color:#3a1a00;font-size:12px;font-family:var(--font-b,sans-serif);font-weight:900;letter-spacing:.04em;text-shadow:none;vertical-align:2px}
+.buy.ad{background:linear-gradient(#c58bff,#7a32e0);border-color:#2a0b66}
+.ad-strip{display:flex;gap:7px;width:100%}.ad-strip .buy{flex:1;justify-content:center;flex-direction:column;gap:2px;padding:7px 6px;white-space:normal;text-align:center;line-height:1.1}
+.ad-strip small{font-size:11px;opacity:.85;font-family:var(--font-b,sans-serif);font-weight:800}
+#revive{z-index:30}
+.rv-ring{position:relative;width:110px;height:110px;margin:4px auto}
+.rv-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rv-ring circle{fill:none;stroke-width:9}
+.rv-ring .bg{stroke:rgba(0,0,0,.45)}.rv-ring .fg{stroke:#ffd24a;stroke-linecap:round;stroke-dasharray:289;transition:stroke-dashoffset .1s linear}
+.rv-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:44px;color:#fff;text-shadow:0 3px 0 #000}
+.rv-skip{background:none;border:0;color:#d9c7a8;font-weight:800;font-size:15px;text-decoration:underline;cursor:pointer;padding:8px}
+#adDemo{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0b0b10;color:#fff;font-family:var(--font-d);text-align:center;padding:20px}
+#adDemo b{font-size:30px;letter-spacing:.08em}#adDemo span{font-size:54px;color:#ffd24a}#adDemo p{font-family:sans-serif;font-size:13px;opacity:.7;max-width:280px}
 @keyframes pulseA{from{transform:scale(.9)}to{transform:scale(1.12)}}
 .studio{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);text-align:center;font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,244,220,.75)}
 .studio b{font-family:var(--font-d);font-weight:400;font-size:18px;letter-spacing:.08em;color:#ffd24a;text-transform:none}
@@ -408,6 +422,7 @@ button{font:inherit;color:inherit}
   <div class="panel-wrap"><div class="panel-title">SHOP</div>
     <div class="panel stack" style="width:min(420px,94vw)">
       <div class="wallet"><i class="coin-ic"></i><span class="wallet-n">0</span></div>
+      <div class="ad-strip" id="adStrip"></div>
       <div class="tabs" id="shopTabs" role="tablist"><button data-tab="upg" role="tab">UPGRADES</button><button data-tab="boost" role="tab">BOOSTERS</button></div>
       <div class="list" id="shopList"></div>
       <div class="note">Unlock new dinos in DINO and new roads in JOURNEY.</div>
@@ -441,6 +456,17 @@ button{font:inherit;color:inherit}
 </section>
 
 <!-- Game over -->
+<section id="revive" class="screen dim-strong" hidden>
+  <div class="over-title" style="font-size:40px">SECOND CHANCE?</div>
+  <div class="reason">THE T-REX IS ABOUT TO EAT YOU!</div>
+  <div class="rv-ring"><svg viewBox="0 0 110 110"><circle class="bg" cx="55" cy="55" r="46"/><circle class="fg" id="rvArc" cx="55" cy="55" r="46"/></svg><b id="rvNum">5</b></div>
+  <button class="btn btn-ad" id="rvWatch"><span class="ad-tag">AD</span> WATCH &amp; KEEP RUNNING</button>
+  <div class="note" style="max-width:300px">Get 1 heart and a shield. Once per run.</div>
+  <button class="rv-skip" id="rvSkip">No thanks</button>
+</section>
+
+<div id="adDemo" hidden><b>REWARDED AD</b><span>3</span><p>Preview only. In the Android app a real Google ad plays here.</p></div>
+
 <section id="over" class="screen dim-strong" hidden>
   <div class="over-title">GAME OVER</div>
   <div class="reason" id="oReason"></div>
@@ -450,6 +476,7 @@ button{font:inherit;color:inherit}
     <div class="lbl">BEST</div><div class="big-num" style="font-size:30px" id="oBest">0</div>
     <div class="mini-stats"><div><i class="coin-ic"></i><span id="oCoins">0</span><small>COINS</small></div><div><span id="oDist">0 m</span><small>DISTANCE</small></div><div><span id="oEggs">0</span><small>EGGS</small></div></div>
     <div class="earned" id="oEarned"></div>
+    <button class="btn btn-ad" id="oDouble" hidden><span class="ad-tag">AD</span> DOUBLE COINS <span id="oDoubleN"></span></button>
     <div class="list" id="oGoals"></div>
     <div class="btn-row"><button class="btn btn-green" id="oRetry">RETRY</button><button class="btn btn-wood" id="oHome">HOME</button></div>
     <button class="btn btn-blue" id="oShop" style="font-size:19px;padding:10px">SHOP &amp; UPGRADES</button>
@@ -459,6 +486,7 @@ button{font:inherit;color:inherit}
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
+<script src="ads.js"></script>
 <script src="game.js"></script>
 <script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
