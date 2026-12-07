@@ -245,6 +245,10 @@ button{font:inherit;color:inherit}
 .rv-ring .bg{stroke:rgba(0,0,0,.45)}.rv-ring .fg{stroke:#ffd24a;stroke-linecap:round;stroke-dasharray:289;transition:stroke-dashoffset .1s linear}
 .rv-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:44px;color:#fff;text-shadow:0 3px 0 #000}
 .rv-skip{background:none;border:0;color:#d9c7a8;font-weight:800;font-size:15px;text-decoration:underline;cursor:pointer;padding:8px}
+#privacy{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:#15120e;padding:0 0 calc(10px + env(safe-area-inset-bottom))}
+#privacy:not([hidden]){display:flex}
+#privacy iframe{flex:1;width:100%;border:0;background:#15120e}
+#privacy .btn{margin:10px auto 0}
 #adDemo{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0b0b10;color:#fff;font-family:var(--font-d);text-align:center;padding:20px}
 #adDemo b{font-size:30px;letter-spacing:.08em}#adDemo span{font-size:54px;color:#ffd24a}#adDemo p{font-family:sans-serif;font-size:13px;opacity:.7;max-width:280px}
 @keyframes pulseA{from{transform:scale(.9)}to{transform:scale(1.12)}}
@@ -388,6 +392,7 @@ button{font:inherit;color:inherit}
       <div class="toggle-row">SOUND FX<button class="switch" id="tSfx" role="switch" aria-label="Sound effects"></button></div>
       <div class="toggle-row">VIBRATION<button class="switch" id="tVibe" role="switch" aria-label="Vibration"></button></div>
       <div class="toggle-row">GRAPHICS<div class="seg" id="tQuality"><button data-q="low">FAST</button><button data-q="high">HD</button></div></div>
+      <button class="rv-skip" id="setPrivacy">Privacy Policy</button>
       <div class="note" id="adMode" style="user-select:none"></div>
       <button class="btn btn-wood" id="setBack">BACK</button>
     </div>
@@ -465,6 +470,8 @@ button{font:inherit;color:inherit}
   <div class="note" style="max-width:300px">Get 1 heart and a shield. Once per run.</div>
   <button class="rv-skip" id="rvSkip">No thanks</button>
 </section>
+
+<div id="privacy" hidden><iframe title="Privacy Policy" id="privFrame"></iframe><button class="btn btn-wood" id="privClose">CLOSE</button></div>
 
 <div id="adDemo" hidden><b>REWARDED AD</b><span>3</span><p>Preview only. In the Android app a real Google ad plays here.</p></div>
 

@@ -1533,6 +1533,8 @@ async function loadScenery() {
       let maxY = 0; g.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); maxY = Math.max(maxY, o.geometry.boundingBox.max.y); } });
       g.scene.traverse((o) => { if (o.isMesh) { const geo = o.geometry.clone(); geo.scale(1 / maxY, 1 / maxY, 1 / maxY); const [kind, type] = o.material.name.split('_'); parts.push({ geo, mat: kind === 'bark' ? (bark[type] || bark.oak) : (type === 'aspen' || type === 'pine' ? leaves[type] : leaves.oak) || leaves.oak }); } });
       TREES[n] = parts;
+      // lighter copy for trees away from the road: half the leaf cards, each a bit bigger so the crown stays full
+      TREES[n + '_lite'] = parts.map((p) => (p.mat.alphaTest > 0 ? { geo: thinLeaves(p.geo), mat: p.mat } : p));
     } catch (e) { /* fall back to built-in trees */ }
   }));
   const PROP_COL = { grass: 0x4c7d2c, dirt: 0x6e5238, woodBark: 0x5a3e28, woodBarkDark: 0x3e2a1c, woodInner: 0xc9a06a, colorRed: 0xc8302a, stone: 0x9a968a, stoneDark: 0x6f6b62, rock: 0x6f6a62, rockTrack: 0x5a564f, crystal: 0x3aa8ff, _defaultMat: 0xe8e0d0, leafsGreen: 0x3f7a2a, leafsDark: 0x2c5a22 };
@@ -1565,13 +1567,26 @@ async function loadScenery() {
 function placeParts(g, parts, x, y, z, s, ry = R(0, PI * 2), shadow = true) {
   for (const p of parts) { const m = M(p.geo, p.mat, x, y, z, s, s, s, 0, ry, 0); m.castShadow = shadow && !(p.mat.alphaTest > 0); g.add(m); }
 }
+function thinLeaves(geo) {
+  const idx = geo.index; if (!idx) return geo;
+  const a = idx.array, pos = geo.attributes.position, out = [], v = new THREE.Vector3(), c = new THREE.Vector3();
+  const g2 = geo.clone(), P = g2.attributes.position;
+  for (let q = 0; q + 6 <= a.length; q += 6) {
+    if ((q / 6) % 2) continue;
+    const vs = [...new Set(Array.from(a.subarray(q, q + 6)))];
+    c.set(0, 0, 0); vs.forEach((i) => c.add(v.fromBufferAttribute(pos, i))); c.multiplyScalar(1 / vs.length);
+    vs.forEach((i) => { v.fromBufferAttribute(pos, i).sub(c).multiplyScalar(1.3).add(c); P.setXYZ(i, v.x, v.y, v.z); });
+    for (let k = 0; k < 6; k++) out.push(a[q + k]);
+  }
+  g2.setIndex(out); return g2;
+}
 function tree(g, x, z, s = 1, kinds) {
   // far trees use the lighter aspen and cast no shadow (only near trees reach the shadow camera anyway)
-  const far = Math.abs(x) > 12.5;
+  const far = Math.abs(x) > 12.5, shade = Math.abs(x) < 7.5;
   const list = (kinds || (far ? ['aspen', 'aspen', 'oak_a'] : ['oak_a', 'oak_b', 'ash', 'aspen'])).filter((k) => TREES[k]);
   if (!list.length) { bigTree(g, x, z, s); return; }
   const k = pick(list);
-  placeParts(g, TREES[k], x, 0, z, (k === 'aspen' ? 11 : 9.5) * s * R(0.85, 1.15), R(0, PI * 2), !far);
+  placeParts(g, (!shade && TREES[k + '_lite']) || TREES[k], x, 0, z, (k === 'aspen' ? 11 : 9.5) * s * R(0.85, 1.15), R(0, PI * 2), shade);
 }
 function prop(g, name, x, z, h, y = 0) { if (PROPS[name]) placeParts(g, PROPS[name], x, y, z, h); else if (name.startsWith('rock')) rock(g, x, z, h * 0.6, y); }
 async function loadModels() {
@@ -1600,6 +1615,7 @@ async function initWildlife() {
     try {
       const g = await loadGLTF(DINO_MODELS[key].url);
       const inst = makeInstance(g, key, { eye: 0x222222, ...pal }, key === 'trex' ? 4.2 : key === 'trike' ? 2.6 : 1.9, 1, false);
+      inst.model.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       const holder = new THREE.Group(); holder.add(inst.model); holder.visible = false; scene.add(holder);
       const w = { inst, holder, wd: 0, x: 0, mode: 'Idle', heading: 0, sp: 0, anim: null, actions: inst.actions, mixer: inst.mixer };
       wild.push(w); respawnWild(w, true);
@@ -1952,7 +1968,7 @@ const GRASS_L = 86;
 let grassMesh = null;
 function buildGrass() {
   const hi = settings.quality === 'high';
-  const N = hi ? 11000 : 5500;
+  const N = hi ? 8000 : 4500;
   const segs = 3, pos = [], col = [], nor = [], idx = [];
   for (let i = 0; i <= segs; i++) {
     const tt = i / segs, w = 0.05 * (1 - tt * 0.9), bend = tt * tt * 0.22, c = 0.22 + 0.78 * Math.pow(tt, 0.8);
@@ -2014,10 +2030,19 @@ function updateGrass(dt) {
   grassZone(curZone, dt);
 }
 /* adaptive resolution: keep the frame rate up on slower phones */
+const hzS = [];
+function sampleHz(dt) {
+  // the loading screen draws almost nothing, so frame timing there is the display's refresh rate
+  if (dt <= 0 || dt > 0.05) return; hzS.push(dt); if (hzS.length < 40) return;
+  const m = hzS.slice().sort((a, b) => a - b)[hzS.length >> 1], hz = 1 / m; hzS.length = 0;
+  perf.hz = Math.max(perf.hz || 60, hz > 105 ? 120 : hz > 80 ? 90 : 60);
+}
 const perf = { acc: 0, frames: 0, pr: 1, maxPr: 1, minPr: 0.6, shadowsOff: false };
 function initPerf() {
-  perf.maxPr = Math.min(window.devicePixelRatio || 1, settings.quality === 'high' ? 2.5 : 1.25);
-  perf.minPr = Math.min(perf.maxPr, settings.quality === 'high' ? 1.25 : 1);
+  // HD but sane: above ~1.6x the phone spends its GPU on pixels nobody can see
+  perf.maxPr = Math.min(window.devicePixelRatio || 1, settings.quality === 'high' ? 1.6 : 1.15);
+  perf.minPr = Math.min(perf.maxPr, settings.quality === 'high' ? 0.95 : 0.8);
+  perf.hz = perf.hz || 60;
   perf.grassCut = false;
   perf.pr = perf.maxPr; perf.acc = 0; perf.frames = 0;
 }
@@ -2026,14 +2051,16 @@ function tunePerf(rawDt) {
   perf.acc += rawDt; perf.frames++;
   if (perf.acc < 2) return;
   const fps = perf.frames / perf.acc; perf.acc = 0; perf.frames = 0;
+  // learn the screen's refresh rate (60 / 90 / 120 Hz) and aim for it
+  if (fps > perf.hz * 1.08) perf.hz = Math.max(perf.hz, fps > 105 ? 120 : fps > 80 ? 90 : 60);
   let pr = perf.pr;
-  if (fps < 48) {
+  if (fps < perf.hz * 0.86) {
     // cheapest visual losses first: very high density, then shadows, then grass, then resolution
-    if (pr > Math.max(perf.minPr, 1.75)) pr = Math.max(perf.minPr, 1.75, pr - 0.25);
+    if (pr > Math.max(perf.minPr, 1.25)) pr = Math.max(perf.minPr, 1.25, pr - 0.15);
     else if (!perf.shadowsOff && sun.castShadow) { perf.shadowsOff = true; sun.castShadow = false; }
     else if (!perf.grassCut && grassMesh) { perf.grassCut = true; grassMesh.count = Math.floor(grassMesh.count * 0.55); }
     else if (pr > perf.minPr) pr = Math.max(perf.minPr, pr - 0.15);
-  } else if (fps > 58 && pr < perf.maxPr) pr = Math.min(perf.maxPr, pr + 0.1);
+  } else if (fps > perf.hz * 0.97 && pr < perf.maxPr) pr = Math.min(perf.maxPr, pr + 0.05);
   if (pr !== perf.pr) { perf.pr = pr; renderer.setPixelRatio(pr); resize(); }
 }
 
@@ -2182,8 +2209,10 @@ function warmPools(dt) {
   warmT -= dt; if (state === 'playing' && warmT > 0) return; warmT = 0.6;
   // keep enough pre-built chunks for the zone coming up so builds never land on a visible frame
   const nz = zoneAt(distance + ZONE_LEN * 0.5), cz = zoneAt(distance);
-  for (const z of [cz, nz]) { const have = (pools[z] || []).length; if (have < 12 && warmQueue.indexOf(z) < 0) warmQueue.push(z); }
-  if (warmQueue.length) { const z = warmQueue[0]; const p = pools[z] || (pools[z] = []); if (p.length < 12) { const c = buildChunk(z); c.userData.zone = z; c.visible = false; scene.add(c); p.push(c); } else warmQueue.shift(); }
+  // while running, only build when a pool is about to run dry (each build is a CPU spike = a visible hitch)
+  const free = (z) => (pools[z] || []).filter((c) => !c.userData.used).length;
+  for (const z of [cz, nz]) { const have = (pools[z] || []).length; if ((state === 'playing' ? free(z) < 3 : have < 12) && warmQueue.indexOf(z) < 0) warmQueue.push(z); }
+  if (warmQueue.length) { const z = warmQueue[0]; const p = pools[z] || (pools[z] = []); if (state === 'playing' ? free(z) < 3 : p.length < 12) { const c = buildChunk(z); c.userData.zone = z; c.visible = false; scene.add(c); p.push(c); } else warmQueue.shift(); }
 }
 
 function getObstacle(type) {
@@ -2542,6 +2571,8 @@ function wireAds() {
     e.stopPropagation(); const now = Date.now(); amTaps = now - amT < 800 ? amTaps + 1 : 1; amT = now;
     if (amTaps >= 7) { amTaps = 0; try { localStorage.setItem('diano.adtest', localStorage.getItem('diano.adtest') === '1' ? '0' : '1'); } catch (er) { /* storage off */ } amShow(); vibrate(60); }
   });
+  click('setPrivacy', () => { $('privFrame').src = 'privacy.html'; $('privacy').hidden = false; });
+  click('privClose', () => { $('privacy').hidden = true; });
   click('rvWatch', acceptRevive);
   click('rvSkip', declineRevive);
   click('oDouble', adDoubleCoins);
@@ -2938,7 +2969,7 @@ function frame() {
   requestAnimationFrame(frame);
   const rawDt = clock.getDelta(); let dt = Math.min(rawDt, 0.05);
   pollPad();
-  if (state === 'loading') return;
+  if (state === 'loading') { sampleHz(rawDt); return; }
   if (state === 'dying') dt *= slowmo;
   t += dt;
   const d0 = distance;
@@ -3088,7 +3119,7 @@ async function boot() {
     buildDino(); progress(0.33, 'Waking the raptors'); await loadModels(); buildObstacleTemplates(); buildPowerups(); buildSpeedLines();
     particles = [fx = new Particles(500, true), dust = new Particles(260, false)];
     coinMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.4, 0.09, 30).rotateX(PI / 2), [MAT.coinEdge, MAT.coinFace, MAT.coinFace], COIN_MAX);
-    coinMesh.castShadow = true; coinMesh.frustumCulled = false; scene.add(coinMesh);
+    coinMesh.castShadow = false; coinMesh.frustumCulled = false; scene.add(coinMesh);
     for (let i = 0; i < COIN_MAX; i++) coins.push({ active: false, x: 0, y: 0, wd: 0, ph: 0 });
     progress(0.38, 'Building the trails'); await nextFrame();
     const plan = [['jungle', 10], ['waterfall', 4], ['ruins', 4], ['bridge', 4], ['cave', 4], ['horror', 4]];
