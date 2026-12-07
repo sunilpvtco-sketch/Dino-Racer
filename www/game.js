@@ -2562,7 +2562,7 @@ function wireAds() {
     open() { if (audio.ctx && audio.ctx.state === 'running') audio.ctx.suspend(); },
     close() { if (audio.ctx && state !== 'paused') audio.ctx.resume(); clock.getDelta(); }
   });
-  Ads.onChange(() => { refreshAdButtons(); if (!$('awards').hidden) renderAwards(); });
+  Ads.onChange(() => { $('setAdChoices').hidden = !Ads.privacyOptions; refreshAdButtons(); if (!$('awards').hidden) renderAwards(); });
   const click = (id, fn) => $(id).addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); fn(); });
   const am = $('adMode'); let amTaps = 0, amT = 0;
   const amShow = () => { const on = store.get('adtest', false) === 1 || localStorage.getItem('diano.adtest') === '1'; am.textContent = !Ads.native ? 'ADS: PREVIEW DEMO' : on !== AD_TEST ? 'ADS: ' + (on ? 'TEST MODE' : 'LIVE') + ' · RESTART THE APP' : on ? 'ADS: TEST MODE (this phone)' : 'ADS: LIVE'; };
@@ -2573,6 +2573,7 @@ function wireAds() {
   });
   click('setPrivacy', () => { $('privFrame').src = 'privacy.html'; $('privacy').hidden = false; });
   click('privClose', () => { $('privacy').hidden = true; });
+  click('setAdChoices', () => Ads.showPrivacyOptions());
   click('rvWatch', acceptRevive);
   click('rvSkip', declineRevive);
   click('oDouble', adDoubleCoins);

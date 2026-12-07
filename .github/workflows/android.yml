@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK and Play Store bundle
 
 on:
   push:
@@ -23,13 +23,13 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
           cache: gradle
 
       - name: Install Capacitor
@@ -47,10 +47,25 @@ jobs:
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk DianoRacer.apk
 
+      # Play Store bundle, signed with the upload key. Runs only once the
+      # ANDROID_KEY_PASS repository secret has been added.
+      - name: Build signed Play Store bundle (AAB)
+        env:
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        if: env.ANDROID_KEY_PASS != ''
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/app/diano-upload.jks.enc -out android/app/diano-upload.jks -pass env:ANDROID_KEY_PASS
+          cd android && ./gradlew bundleRelease --no-daemon --stacktrace
+          cd .. && cp android/app/build/outputs/bundle/release/app-release.aab DianoRacer-PlayStore.aab
+          rm -f android/app/diano-upload.jks
+
       - uses: actions/upload-artifact@v4
         with:
           name: DianoRacer-apk
-          path: DianoRacer.apk
+          path: |
+            DianoRacer.apk
+            DianoRacer-PlayStore.aab
+          if-no-files-found: ignore
 
       - name: Publish as a GitHub release
         uses: softprops/action-gh-release@v2
@@ -59,8 +74,12 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Diano Racer APK (build ${{ github.run_number }})
           make_latest: true
-          files: DianoRacer.apk
+          files: |
+            DianoRacer.apk
+            DianoRacer-PlayStore.aab
+          fail_on_unmatched_files: false
           body: |
             Download **DianoRacer.apk** below and open it on your Android phone.
             If Android asks, allow installing apps from this source.
+            **DianoRacer-PlayStore.aab** (when present) is the signed bundle to upload to Google Play Console.
             Built from commit ${{ github.sha }}.

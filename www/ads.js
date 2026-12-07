@@ -55,10 +55,11 @@ const Ads = (() => {
       await A.initialize({ initializeForTesting: AD_CFG.testing, tagForChildDirectedTreatment: AD_CFG.childDirected, tagForUnderAgeOfConsent: AD_CFG.childDirected });
       // Google UMP consent (GDPR / EEA). Shows the form only where it is required.
       try {
-        const c = await A.requestConsentInfo({ tagForUnderAgeOfConsent: AD_CFG.childDirected });
-        if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') await A.showConsentForm();
+        let c = await A.requestConsentInfo({ tagForUnderAgeOfConsent: AD_CFG.childDirected });
+        if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') c = (await A.showConsentForm()) || c;
+        S.privacyOptions = !!(c && c.privacyOptionsRequirementStatus === 'REQUIRED');
       } catch (e) { /* consent service unavailable: ads stay non-personalised */ }
-      S.ready = true;
+      S.ready = true; notify();
       loadRewarded(); loadInterstitial();
       window.addEventListener('online', () => { loadRewarded(); loadInterstitial(); });
     } catch (e) { S.ready = false; }
@@ -131,6 +132,9 @@ const Ads = (() => {
   }
 
   return {
+    // players in the EEA/UK must be able to change their ad consent later (Settings → Ad privacy choices)
+    get privacyOptions() { return !!(A && S.privacyOptions); },
+    async showPrivacyOptions() { if (A) { try { await A.showPrivacyOptionsForm(); } catch (e) { /* unavailable */ } } },
     init, showRewarded, maybeInterstitial, runFinished, rewardedReady,
     onChange(f) { subs.push(f); },
     get native() { return !!A; },

@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.dianoracer.game"
-    compileSdk rootProject.ext.compileSdkVersion
+    namespace = "com.dianoracer.game"
+    compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.dianoracer.game"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -13,7 +13,7 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
     signingConfigs {
@@ -24,12 +24,25 @@ android {
             keyAlias "androiddebugkey"
             keyPassword "android"
         }
+        // Play Store upload key. The keystore is committed only in encrypted form
+        // (diano-upload.jks.enc); CI decrypts it with the ANDROID_KEY_PASS secret.
+        release {
+            def ks = file("diano-upload.jks")
+            def pass = System.getenv("ANDROID_KEY_PASS")
+            if (ks.exists() && pass) {
+                storeFile ks
+                storePassword pass
+                keyAlias "diano"
+                keyPassword pass
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
+            if (signingConfigs.release.storeFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
