@@ -2535,6 +2535,13 @@ function wireAds() {
   });
   Ads.onChange(() => { refreshAdButtons(); if (!$('awards').hidden) renderAwards(); });
   const click = (id, fn) => $(id).addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); fn(); });
+  const am = $('adMode'); let amTaps = 0, amT = 0;
+  const amShow = () => { const on = store.get('adtest', false) === 1 || localStorage.getItem('diano.adtest') === '1'; am.textContent = !Ads.native ? 'ADS: PREVIEW DEMO' : on !== AD_TEST ? 'ADS: ' + (on ? 'TEST MODE' : 'LIVE') + ' · RESTART THE APP' : on ? 'ADS: TEST MODE (this phone)' : 'ADS: LIVE'; };
+  amShow();
+  am.addEventListener('click', (e) => {
+    e.stopPropagation(); const now = Date.now(); amTaps = now - amT < 800 ? amTaps + 1 : 1; amT = now;
+    if (amTaps >= 7) { amTaps = 0; try { localStorage.setItem('diano.adtest', localStorage.getItem('diano.adtest') === '1' ? '0' : '1'); } catch (er) { /* storage off */ } amShow(); vibrate(60); }
+  });
   click('rvWatch', acceptRevive);
   click('rvSkip', declineRevive);
   click('oDouble', adDoubleCoins);

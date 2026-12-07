@@ -4,12 +4,15 @@
  * In the Android app this talks to @capacitor-community/admob. In a browser
  * (preview) it shows a short "demo ad" card instead, so the flow can be tried. */
 'use strict';
+const AD_TEST_IDS = { rewarded: 'ca-app-pub-3940256099942544/5224354917', interstitial: 'ca-app-pub-3940256099942544/1033173712' };
+const AD_LIVE_IDS = { rewarded: 'ca-app-pub-9774007340367382/9354970510', interstitial: 'ca-app-pub-9774007340367382/1685906041' };
+// Developer test mode (Settings: tap the "ADS" line 7 times) shows Google test
+// ads on this device only, so the owner never taps live ads on their own phone.
+const AD_TEST = (() => { try { return localStorage.getItem('diano.adtest') === '1'; } catch (e) { return false; } })();
 const AD_CFG = {
-  // Google's official TEST ad units. Replace with your own AdMob ids and set
-  // testing:false before publishing to the Play Store.
-  testing: true,
-  rewardedId: 'ca-app-pub-3940256099942544/5224354917',
-  interstitialId: 'ca-app-pub-3940256099942544/1033173712',
+  testing: AD_TEST,
+  rewardedId: (AD_TEST ? AD_TEST_IDS : AD_LIVE_IDS).rewarded,
+  interstitialId: (AD_TEST ? AD_TEST_IDS : AD_LIVE_IDS).interstitial,
   // Set true if the game is aimed at children under 13 (COPPA / Families policy).
   childDirected: false,
   interEvery: 3,          // at most one interstitial every 3rd finished run
