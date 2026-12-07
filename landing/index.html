@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Diano Racer</title>
+<meta name="description" content="Diano Racer: a 3D dinosaur endless runner for Android. Outrun the T-Rex through jungles, ruins, caves and a haunted forest.">
+<link rel="icon" href="icon.png">
+<style>
+/* VOICE occasion: a game's store page, loud and lush
+   IDEA the game's own world: carved wood signs, gold coins, deep jungle green, the T-Rex at your back
+   PICTURE full-bleed chase screenshot with the phone running the game on top of it
+   COLOUR jungle night #0d1c10 ground, wood #6b4426, coin gold #ffc531, leaf green #46c83a, danger red #e8402a
+   TYPE Lilita One (the game's logo face) + Nunito
+   LAYOUT laptop: title + buttons left over the scene, phone right; phone: scene, title, buttons, phone below */
+@font-face{font-family:"Lilita One";src:url(fonts/LilitaOne-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Nunito;font-weight:700 900;src:url(fonts/Nunito-700.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#0d1c10;--bg2:#13281a;--ink:#f3ecdc;--muted:#c3b89e;--wood:#6b4426;--wood2:#8a5a32;--gold:#ffc531;--leaf:#46c83a;--red:#e8402a;--line:rgba(255,236,200,.14);--d:"Lilita One",Impact,"Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;font-weight:700;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:var(--gold)}
+.in{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(48px,7vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--d);font-weight:400;line-height:1.05;letter-spacing:.01em;margin:0}
+h2{font-size:clamp(34px,5vw,54px);margin-bottom:14px}
+h3{font-size:24px}
+p{margin:0 0 14px;max-width:62ch}
+.lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted)}
+/* nav */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(13,28,16,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px,env(safe-area-inset-right,0px)) 10px max(5vw,16px,env(safe-area-inset-left,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:21}
+nav .in{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--d);font-size:22px;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand img{width:38px;height:38px;border-radius:10px}
+nav .links{display:flex;gap:18px;flex-wrap:wrap}
+nav .links a{color:var(--muted);text-decoration:none;font-weight:800;font-size:15px}
+nav .links a:hover{color:var(--ink)}
+/* buttons (the game's own chunky buttons) */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:16px;font-family:var(--d);font-size:22px;color:#fff;text-decoration:none;text-shadow:0 2px 0 rgba(0,0,0,.35);border:2px solid #0b4a0f;background:linear-gradient(#94f35d,#41c63c 46%,#1f9124);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 5px 0 #0b4a0f,0 14px 24px rgba(0,0,0,.4);transition:transform .12s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 2px 0 #0b4a0f}
+.btn.wood{border-color:#2a1606;background:linear-gradient(#a8743f,#7a4c26 55%,#5a3418);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 5px 0 #2a1606,0 14px 24px rgba(0,0,0,.4)}
+.btn.sm{font-size:17px;padding:9px 16px;border-radius:12px}
+.btn svg{width:24px;height:24px;flex:none}
+/* hero */
+.hero{position:relative;overflow:hidden;min-height:min(92svh,900px);display:grid;align-items:end}
+.hero>.scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,18,10,.92) 0%,rgba(8,18,10,.7) 38%,rgba(8,18,10,.05) 70%),linear-gradient(0deg,var(--bg) 0%,transparent 30%)}
+.hero .in{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:40px;align-items:end}
+.logo{display:inline-block;padding:14px 26px 16px;border-radius:22px;border:3px solid #2a1606;background:linear-gradient(#9a6838,#6b4426);box-shadow:inset 0 3px 0 rgba(255,255,255,.25),0 8px 0 #2a1606,0 24px 40px rgba(0,0,0,.5);transform:rotate(-2deg);margin-bottom:22px}
+.logo h1{font-size:clamp(52px,8vw,96px);color:var(--gold);text-shadow:0 4px 0 #7a3a00,0 8px 18px rgba(0,0,0,.45);line-height:.95}
+.logo h1 span{display:block;color:#fff;text-shadow:0 4px 0 #1f5a12,0 8px 18px rgba(0,0,0,.45)}
+.tag{font-family:var(--d);font-size:clamp(20px,2.4vw,28px);color:var(--ink);margin:0 0 10px}
+.hero .lead{color:#e3dac4;margin-bottom:26px}
+.cta{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.fine{font-size:14px;color:var(--muted);margin-top:14px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:30px;max-width:560px}
+.facts div{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.facts b{display:block;font-family:var(--d);font-weight:400;font-size:30px;color:var(--gold);line-height:1}
+.facts small{font-size:13px;color:var(--muted)}
+.phone{justify-self:end;width:min(320px,100%);aspect-ratio:390/844;border-radius:42px;padding:10px;background:#0a0a0a;border:2px solid #333;box-shadow:0 30px 70px rgba(0,0,0,.6),inset 0 0 0 2px #1d1d1d;transform:rotate(3deg)}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:33px}
+/* chase */
+.chase{background:linear-gradient(180deg,var(--bg),#1d0f0b)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+.meter{margin:20px 0 24px;max-width:460px}
+.meter .bar{height:22px;border-radius:12px;background:#2a1410;border:2px solid #4a2418;overflow:hidden}
+.meter .bar i{display:block;height:100%;width:72%;background:linear-gradient(90deg,#ffb020,#e8402a);border-radius:10px;animation:fill 3.6s ease-in-out infinite alternate}
+.meter small{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:6px}
+@keyframes fill{from{width:24%}to{width:92%}}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.shot{border-radius:22px;overflow:hidden;border:3px solid #2a1606;box-shadow:0 18px 40px rgba(0,0,0,.5);background:#000}
+.shot img{width:100%;aspect-ratio:390/844;object-fit:cover}
+.cap{font-size:14px;color:var(--muted);margin-top:8px}
+ul.ticks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.ticks li{padding-left:30px;position:relative}
+ul.ticks li::before{content:"";position:absolute;left:0;top:5px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe07a,#ffc531 50%,#c98a00);box-shadow:0 2px 0 #7a4a00}
+/* how to play */
+.how{background:var(--bg2)}
+.moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:30px}
+.move{background:linear-gradient(#7a4c26,#5a3418);border:3px solid #2a1606;border-radius:20px;padding:20px 18px;box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 6px 0 #2a1606}
+.move svg{width:64px;height:64px;margin-bottom:10px}
+.move h3{color:var(--gold);margin-bottom:6px}
+.move p{font-size:15px;color:#f0e2c6;margin:0}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.item{display:flex;gap:12px;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.item svg{width:40px;height:40px;flex:none}
+.item b{display:block;font-family:var(--d);font-weight:400;font-size:19px}
+.item span{font-size:14px;color:var(--muted);line-height:1.35;display:block}
+/* dinos */
+.dinos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:30px}
+.dino{background:linear-gradient(#7a4c26,#5a3418);border:3px solid #2a1606;border-radius:22px;overflow:hidden;box-shadow:0 6px 0 #2a1606,0 18px 30px rgba(0,0,0,.4);display:flex;flex-direction:column}
+.dino img{width:100%;aspect-ratio:1;object-fit:cover}
+.dino .b{padding:14px 14px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.dino h3{color:var(--gold);text-align:center}
+.dino p{font-size:14px;line-height:1.4;color:#f0e2c6;margin:0;min-height:3.9em}
+.stat{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;font-size:12px;font-weight:900;letter-spacing:.04em}
+.stat i{height:9px;border-radius:5px;background:#2a1606;overflow:hidden;display:block}
+.stat i::after{content:"";display:block;height:100%;width:var(--v);background:linear-gradient(#ffd56a,#ff9a1c);border-radius:5px}
+.price{margin-top:auto;text-align:center;font-family:var(--d);font-size:17px;padding:7px;border-radius:12px;background:rgba(0,0,0,.3);white-space:nowrap}
+.price.free{color:#8ef05a}
+/* worlds gallery */
+.worlds{background:linear-gradient(180deg,var(--bg),var(--bg2))}
+.ghead{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.arrows{display:flex;gap:10px}
+.arrows button{width:52px;height:52px;border-radius:14px;border:2px solid #2a1606;background:linear-gradient(#ffd56a,#ff9a1c);color:#3a1a00;font-size:24px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #7a3a00}
+.arrows button:active{transform:translateY(3px);box-shadow:0 1px 0 #7a3a00}
+.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px 2px 18px;scrollbar-width:thin}
+.world{flex:0 0 min(250px,70vw);scroll-snap-align:start}
+.world .shot{border-radius:26px}
+.world h3{margin-top:12px;font-size:22px}
+.world p{font-size:14px;color:var(--muted);margin:2px 0 0}
+.world .road{font-size:13px;color:var(--gold);font-weight:900}
+/* progress */
+.prog .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.card{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h3{color:var(--gold);margin-bottom:8px}
+.card p{font-size:15px;color:#e9dfc8;margin:0}
+.card table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.card td{padding:5px 0;border-top:1px solid var(--line)}
+.card td:last-child{text-align:right;white-space:nowrap;color:var(--gold)}
+/* download */
+.dl{position:relative;overflow:hidden;background:#0b1a0e}
+.dl>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32}
+.dl .in{position:relative}
+.dlbox{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--d);font-size:19px;color:#3a1a00;background:linear-gradient(#ffd56a,#ff9a1c)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+footer .in{display:flex;gap:20px 40px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+footer .row{display:flex;gap:18px;flex-wrap:wrap}
+@media(max-width:1000px){.items{grid-template-columns:repeat(2,minmax(0,1fr))}.dinos{grid-template-columns:repeat(3,minmax(0,1fr))}.moves{grid-template-columns:repeat(2,minmax(0,1fr))}.prog .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){
+  .hero{min-height:0;align-items:start}
+  .hero{padding-top:0}
+  .hero>.scene{position:relative;height:320px;inset:auto;width:auto;max-width:none;margin-left:calc(-1*max(5vw,16px,env(safe-area-inset-left,0px)));margin-right:calc(-1*max(5vw,16px,env(safe-area-inset-right,0px)))}
+  .hero::after{background:linear-gradient(0deg,var(--bg) 0%,var(--bg) 52%,transparent 70%)}
+  .hero .in{grid-template-columns:minmax(0,1fr);margin-top:-90px;padding-bottom:10px}
+  .phone{justify-self:center;width:min(270px,78vw);transform:none}
+  .two,.dlbox{grid-template-columns:minmax(0,1fr)}
+  nav .links{display:none}
+}
+@media(max-width:600px){.items{grid-template-columns:minmax(0,1fr)}.dinos{grid-template-columns:repeat(2,minmax(0,1fr))}.dino:last-child:nth-child(odd){grid-column:1/-1}.dino:last-child:nth-child(odd) img{aspect-ratio:16/9}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.moves{grid-template-columns:minmax(0,1fr)}.move{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 14px;align-items:center}.move svg{grid-row:span 2;margin:0}.dino p{min-height:0}}
+@media(prefers-reduced-motion:reduce){.meter .bar i{animation:none}html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="in">
+  <a class="brand" href="#top"><img src="icon.png" alt="">Diano Racer</a>
+  <div class="links"><a href="#chase">The chase</a><a href="#how">How to play</a><a href="#dinos">Dinos</a><a href="#worlds">Worlds</a><a href="#download">Download</a></div>
+  <a class="btn sm" href="https://github.com/sunilpvtco-sketch/Dino-Racer/releases/latest/download/DianoRacer.apk">Get the APK</a>
+</div></nav>
+
+<header class="hero band" id="top">
+  <img class="scene" src="shots/hero_waterfall.jpg" alt="A green raptor races along a stone path beside a waterfall river, with the T-Rex right behind">
+  <div class="in">
+    <div>
+      <div class="logo"><h1>DIANO<span>RACER</span></h1></div>
+      <p class="tag">Run. Survive. Explore.</p>
+      <p class="lead">A 3D dinosaur endless runner for Android. Dodge, jump and slide through living jungles, waterfalls, ancient ruins and a haunted forest, with a hungry T-Rex at your heels.</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/sunilpvtco-sketch/Dino-Racer/releases/latest/download/DianoRacer.apk"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v11.2l4.6-4.6 1.4 1.4-7 7-7-7 1.4-1.4 4.6 4.6V3h2zM4 19h16v2H4z"/></svg>Download for Android</a>
+        <a class="btn wood" href="#worlds">See the worlds</a>
+      </div>
+      <p class="fine">Free · 13 MB APK · Android 5.1 or newer</p>
+      <div class="facts"><div><b>5</b><small>dinosaurs</small></div><div><b>7</b><small>worlds</small></div><div><b>3</b><small>lanes</small></div><div><b>1</b><small>angry T-Rex</small></div></div>
+    </div>
+    <div class="phone"><img src="shots/play_jungle.jpg" alt="Gameplay on the jungle trail with coins ahead"></div>
+  </div>
+</header>
+
+<section class="band chase" id="chase"><div class="in two">
+  <div>
+    <h2>The T-Rex never stops</h2>
+    <p class="lead">Every crash and every clumsy lane change lets the villain T-Rex close in. The danger meter at the top of the screen shows how close it is. Fill it, and you're lunch.</p>
+    <div class="meter" aria-hidden="true"><div class="bar"><i></i></div><small><span>Safe</span><span>Right behind you</span><span>Caught</span></small></div>
+    <ul class="ticks">
+      <li>Run clean to pull away and shake it off</li>
+      <li>Grab a Shield or Speed Boost to smash straight through obstacles</li>
+      <li>Caught? Get a second chance: one heart and a shield, once per run</li>
+    </ul>
+  </div>
+  <div class="pair">
+    <div><div class="shot"><img src="shots/revive.jpg" alt="Second chance screen with a 5 second countdown"></div><p class="cap">A 5-second second chance</p></div>
+    <div><div class="shot"><img src="shots/eaten.jpg" alt="The T-Rex catching the runner"></div><p class="cap">...or the T-Rex wins</p></div>
+  </div>
+</div></section>
+
+<section class="band how" id="how"><div class="in">
+  <h2>How to play</h2>
+  <p class="lead">One thumb is all it takes. Swipe anywhere on the screen.</p>
+  <div class="moves">
+    <div class="move"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2a1606"/><path d="M32 14l-12 14h8v20h8V28h8z" fill="#ffc531"/></svg><h3>Swipe up</h3><p>Jump over logs, spikes and bones.</p></div>
+    <div class="move"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2a1606"/><path d="M32 50l12-14h-8V16h-8v20h-8z" fill="#ffc531"/></svg><h3>Swipe down</h3><p>Slide under gates and low branches.</p></div>
+    <div class="move"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2a1606"/><path d="M12 32l12-11v7h16v-7l12 11-12 11v-7H24v7z" fill="#ffc531"/></svg><h3>Swipe left or right</h3><p>Change lanes to dodge rocks and walls.</p></div>
+    <div class="move"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2a1606"/><path d="M28 50V30H18l14-14 14 14H36v20z" fill="#46c83a"/><path d="M14 24h10M40 24h10" stroke="#ffc531" stroke-width="4" stroke-linecap="round"/></svg><h3>Pick a path</h3><p>When the road splits, swipe to turn before you run out of road.</p></div>
+  </div>
+  <div class="items">
+    <div class="item"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#c98a00"/><circle cx="20" cy="18" r="16" fill="#ffc531"/><circle cx="20" cy="18" r="10" fill="none" stroke="#c98a00" stroke-width="3"/></svg><div><b>Coins</b><span>Spend them on dinos, roads and upgrades</span></div></div>
+    <div class="item"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 8h8v14a4 4 0 008 0V8h8v14a12 12 0 01-24 0z" fill="#e8402a"/><path d="M8 8h8v5H8zM24 8h8v5h-8z" fill="#ddd"/></svg><div><b>Magnet</b><span>Pulls every coin to you</span></div></div>
+    <div class="item"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M23 3L8 23h10l-3 14 17-21H21z" fill="#48b8ff"/></svg><div><b>Speed Boost</b><span>Blast ahead and smash obstacles</span></div></div>
+    <div class="item"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l14 5v10c0 9-6 16-14 19C12 34 6 27 6 18V8z" fill="#46c83a"/><path d="M20 8l9 3v7c0 6-4 11-9 13z" fill="#8ef05a"/></svg><div><b>Shield</b><span>Takes one hit for you</span></div></div>
+    <div class="item"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35S5 25 5 14a8 8 0 0115-4 8 8 0 0115 4c0 11-15 21-15 21z" fill="#e8402a"/></svg><div><b>Extra Life</b><span>One more heart for this run</span></div></div>
+    <div class="item"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="22" rx="12" ry="15" fill="#ffc531"/><circle cx="16" cy="18" r="2" fill="#c98a00"/><circle cx="23" cy="25" r="2.5" fill="#c98a00"/><circle cx="22" cy="14" r="1.5" fill="#c98a00"/></svg><div><b>Golden Egg</b><span>Rare, and worth 500 points</span></div></div>
+  </div>
+  <p class="fine">Also plays with a game controller (D-pad, A to jump, B to slide) or a keyboard (arrows or WASD and Space).</p>
+</div></section>
+
+<section class="band" id="dinos"><div class="in">
+  <h2>Choose your dino</h2>
+  <p class="lead">Each one runs differently. Start as Diano, then unlock the rest with the coins you collect.</p>
+  <div class="dinos" id="dinoGrid"></div>
+</div></section>
+
+<section class="band worlds" id="worlds"><div class="in">
+  <div class="ghead">
+    <div><h2>Seven worlds to run</h2><p class="lead">The jungle path is free. Earn coins to open new roads, from misty waterfalls to a cave lit by glowing crystals.</p></div>
+    <div class="arrows"><button type="button" id="prev" aria-label="Previous world">&#8592;</button><button type="button" id="next" aria-label="Next world">&#8594;</button></div>
+  </div>
+  <div class="strip" id="strip" tabindex="0" aria-label="Game worlds"></div>
+</div></section>
+
+<section class="band prog"><div class="in two">
+  <div>
+    <h2>Grow stronger every run</h2>
+    <p class="lead">Every run pays out coins and completes goals. Spend your haul in the shop, claim achievements, and come back for a longer run.</p>
+  </div>
+  <div class="shot" style="max-width:300px;justify-self:center"><img src="shots/gameover.jpg" alt="Game over screen with score, goals and shop button"></div>
+</div>
+<div class="in grid">
+  <div class="card"><h3>Upgrades</h3><p>Permanent boosts for every run.</p><table><tr><td>Extra Life</td><td>700+</td></tr><tr><td>Protection</td><td>400+</td></tr><tr><td>Speed Up</td><td>400+</td></tr><tr><td>Magnet</td><td>400+</td></tr></table></div>
+  <div class="card"><h3>Boosters</h3><p>One-time help for your next run.</p><table><tr><td>Start Shield</td><td>400</td></tr><tr><td>Head Start</td><td>500</td></tr><tr><td>Bonus Heart</td><td>600</td></tr></table></div>
+  <div class="card"><h3>Goals &amp; awards</h3><p>Three goals at a time, each harder than the last, plus achievements like escaping the T-Rex or finding golden eggs. Every one pays coins.</p></div>
+</div></section>
+
+<section class="band dl" id="download">
+  <img src="shots/hero_horror.jpg" alt="">
+  <div class="in dlbox">
+    <div>
+      <h2>Ready to run?</h2>
+      <p class="lead">Download the APK and install it on your Android phone. It's free.</p>
+      <div class="cta"><a class="btn" href="https://github.com/sunilpvtco-sketch/Dino-Racer/releases/latest/download/DianoRacer.apk"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v11.2l4.6-4.6 1.4 1.4-7 7-7-7 1.4-1.4 4.6 4.6V3h2zM4 19h16v2H4z"/></svg>Download APK</a></div>
+      <p class="fine">13 MB · Android 5.1 or newer · Supports 90 and 120 Hz screens</p>
+    </div>
+    <ol class="steps">
+      <li>Tap Download APK and open the file when it finishes.</li>
+      <li>If Android asks, allow your browser to install unknown apps.</li>
+      <li>Tap Install, then open Diano Racer and start running.</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:28px"><div class="in">
+  <div>© 2026 SK World · Diano Racer</div>
+  <div class="row"><a href="https://sunilpvtco-sketch.github.io/Dino-Racer/privacy.html">Privacy Policy</a><span>Contact: <a href="mailto:sunilpvtco@gmail.com">sunilpvtco@gmail.com</a></span></div>
+</div></footer>
+
+<script>
+{
+  const DINOS = [
+    { n: 'DIANO', d: "Brave and balanced. The jungle's favourite runner.", s: [3, 3, 3], p: 'Free' },
+    { n: 'RUSTY', d: 'The fastest legs in the valley, but a shorter hop.', s: [4, 2, 3], p: '5,000 coins' },
+    { n: 'FROST', d: 'Light as snow. Jumps highest, power-ups last longer.', s: [2, 4, 4], p: '5,000 coins' },
+    { n: 'TRIKE', d: 'A three-horned tank. Slow, but shields and boosts last ages.', s: [2, 2, 5], p: '5,000 coins' },
+    { n: 'REX', d: 'A young T-Rex. The fastest runner in the jungle.', s: [5, 2, 3], p: '5,000 coins' }
+  ];
+  const L = ['SPEED', 'JUMP', 'SHIELD'];
+  document.getElementById('dinoGrid').innerHTML = DINOS.map((x, i) =>
+    `<article class="dino"><img src="shots/dino_${i}.jpg" alt="${x.n}, ${x.d}" loading="lazy"><div class="b"><h3>${x.n}</h3><p>${x.d}</p>` +
+    x.s.map((v, k) => `<div class="stat"><span>${L[k]}</span><i style="--v:${v * 20}%"></i></div>`).join('') +
+    `<div class="price${i ? '' : ' free'}">${x.p}</div></div></article>`).join('');
+
+  const WORLDS = [
+    { f: 'play_jungle', n: 'Jungle Path', d: 'A winding dirt trail under swinging vines.', r: 'Free' },
+    { f: 'play_waterfall', n: 'Waterfall Area', d: 'Stone path beside a rushing river and cliffs.', r: '10,000 coins' },
+    { f: 'play_ruins', n: 'Ancient Ruins', d: 'Crumbling temple stones and fallen columns.', r: '12,500 coins' },
+    { f: 'play_bridge', n: 'Wooden Bridge', d: 'A long plank bridge across a misty lake.', r: '15,000 coins' },
+    { f: 'play_cave', n: 'Cave Section', d: 'Glowing crystals light the dark tunnels.', r: '17,500 coins' },
+    { f: 'play_night', n: 'Night Mode', d: 'The jungle trail under a starry sky.', r: '20,000 coins' },
+    { f: 'play_horror', n: 'Haunted Jungle', d: 'Dead trees, skulls and flickering torches.', r: '15,000 coins' }
+  ];
+  const strip = document.getElementById('strip');
+  strip.innerHTML = WORLDS.map((w) => `<figure class="world" style="margin:0"><div class="shot"><img src="shots/${w.f}.jpg" alt="${w.n} gameplay" loading="lazy"></div><h3>${w.n}</h3><p>${w.d}</p><span class="road">${w.r}</span></figure>`).join('');
+  const go = (dir) => {
+    const cards = [...strip.children], x = strip.scrollLeft;
+    const cur = cards.findIndex((c) => c.offsetLeft - strip.offsetLeft >= x - 4);
+    const t = cards[Math.max(0, Math.min(cards.length - 1, (cur < 0 ? 0 : cur) + dir))];
+    strip.scrollTo({ left: t.offsetLeft - strip.offsetLeft, behavior: 'smooth' });
+  };
+  document.getElementById('prev').addEventListener('click', () => go(-1));
+  document.getElementById('next').addEventListener('click', () => go(1));
+  strip.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } });
+}
+</script>
+</body>
+</html>
