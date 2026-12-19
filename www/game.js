@@ -2614,7 +2614,7 @@ function wireAds() {
 
 /* ------------------------------------------------------------ game flow */
 const screens = ['loading', 'menu', 'charSel', 'journey', 'how', 'scores', 'settings', 'pause', 'over', 'shop', 'awards', 'revive'];
-function show(id) { screens.forEach((s) => ($(s).hidden = s !== id)); }
+function show(id) { screens.forEach((s) => ($(s).hidden = s !== id)); if (window.Ads) Ads.banner(id === 'menu' || id === 'over'); }
 function setState(s) { prevState = state; state = s; }
 function startRun() {
   initAudio();

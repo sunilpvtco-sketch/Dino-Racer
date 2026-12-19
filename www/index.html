@@ -94,6 +94,7 @@ button{font:inherit;color:inherit}
 
 /* ---------- Menu ---------- */
 #menu{justify-content:flex-start}
+body.ad-on #menu,body.ad-on #over{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px + var(--ad-h,0px))}
 #menu .menu-buttons{margin-top:auto}
 .menu-top{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:520px}
 .wallet{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;border-radius:24px;background:rgba(20,12,5,.78);border:2px solid #6b4a26;font-family:var(--font-d);font-size:19px}
