@@ -34,7 +34,7 @@ SIMPLE TO PLAY, HARD TO MASTER
 • Haunted Jungle – dead trees, skulls and flickering torches
 
 5 DINOS TO UNLOCK
-Diano, Rusty, Frost, Trike and Rex. Each one has its own speed, jump and shield power.
+Diano, Rusty, Frost, Anky and Rex. Each one has its own speed, jump and shield power.
 
 POWER-UPS
 Magnet, Speed Boost, Shield, Extra Life and the rare Golden Egg.
