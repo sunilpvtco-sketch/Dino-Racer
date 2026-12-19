@@ -532,12 +532,12 @@ const SKINS = [
   { name: 'RUSTY', desc: 'The fastest legs in the valley, but a shorter hop.', stats: [4, 2, 3], base: '#9a6a3c', dorsal: '#5a3518', dark: 'rgba(70,38,14,.45)', light: 'rgba(210,160,100,.25)', belly: '#ead0a4', stripe: 'rgba(120,40,18,.75)', spine: '#b84a1c', spike: 0xc2501e, claw: 0x20120c, eye: 0xe0a428 },
   { name: 'FROST', desc: 'Light as snow. Jumps highest, power-ups last longer.', stats: [2, 4, 4], base: '#c9cbc2', dorsal: '#8c8e88', dark: 'rgba(95,95,92,.4)', light: 'rgba(255,255,250,.35)', belly: '#f3eee0', stripe: 'rgba(90,92,92,.6)', spine: '#a85a36', spike: 0xb86a44, claw: 0x262626, eye: 0x7ec8e8 }
 ];
-SKINS[0].model = 'raptor'; SKINS[0].pal = { body: 0x5f7f34, dark: 0x2a3a1c, belly: 0xcdb98a, eye: 0xffb020 };
-SKINS[1].model = 'raptor'; SKINS[1].pal = { body: 0x8a5a32, dark: 0x3a2412, belly: 0xd6b48a, eye: 0xffc030 };
-SKINS[2].model = 'raptor'; SKINS[2].pal = { body: 0xb8b8ae, dark: 0x55574f, belly: 0xe8e2d2, eye: 0x58c8ff };
+SKINS[0].model = 'raptor'; SKINS[0].pal = { body: 0x5f7f34, dark: 0x2a3a1c, belly: 0xcdb98a, eye: 0xffb020, tint: 0x6e9a3a, tintAmt: 0.72 };
+SKINS[1].model = 'raptor'; SKINS[1].pal = { body: 0x8a5a32, dark: 0x3a2412, belly: 0xd6b48a, eye: 0xffc030, tint: 0xa8683a, tintAmt: 0.45 };
+SKINS[2].model = 'raptor'; SKINS[2].pal = { body: 0xb8b8ae, dark: 0x55574f, belly: 0xe8e2d2, eye: 0x58c8ff, tint: 0xd2d8d4, tintAmt: 0.85 };
 SKINS.push(
-  { ...SKINS[0], name: 'TRIKE', desc: 'A three-horned tank. Slow, but shields and boosts last ages.', stats: [2, 2, 5], model: 'trike', pal: { body: 0x8a4a22, dark: 0x5e6e34, belly: 0xd8c8a0 } },
-  { ...SKINS[0], name: 'REX', desc: 'A young T-Rex. The fastest runner in the jungle.', stats: [5, 2, 3], model: 'trex', pal: { body: 0x3f6a2a, dark: 0x22361a, belly: 0xd8c48e, eye: 0xffb020, claw: 0x1a140e, mouth: 0x8a1c1c } }
+  { ...SKINS[0], name: 'ANKY', desc: 'An armoured tank with a club tail. Slow, but shields and boosts last ages.', stats: [2, 2, 5], model: 'anky', pal: { body: 0x8a4a22, dark: 0x5e6e34, belly: 0xd8c8a0 } },
+  { ...SKINS[0], name: 'REX', desc: 'A young T-Rex. The fastest runner in the jungle.', stats: [5, 2, 3], model: 'trex', pal: { body: 0x3f6a2a, dark: 0x22361a, belly: 0xd8c48e, eye: 0xffb020, claw: 0x1a140e, mouth: 0x8a1c1c, tint: 0x5e8a34, tintAmt: 0.6 } }
 );
 const VILLAIN = { base: '#3b342c', dorsal: '#1a1512', dark: 'rgba(18,14,10,.55)', light: 'rgba(130,110,85,.22)', belly: '#a39074', stripe: 'rgba(105,24,16,.8)', spine: '#4a140c', spike: 0x2a211b, claw: 0x0e0b09, eye: 0xff3214 };
 const SKIN_PRICE = [0, 5000, 5000, 5000, 5000];
@@ -1291,11 +1291,13 @@ function setSkin(i) {
 /* ------------------------------------------------------------ rigged glTF dinosaurs (Quaternius, public domain) */
 // per model: file, which material plays which role, and the height we want in metres
 const DINO_MODELS = {
-  raptor: { url: 'models/velociraptor.json', roles: { Brown: 'body', Black: 'dark', LightBrown: 'belly', Eyes: 'eye' }, h: 1.9 },
-  trex: { url: 'models/trex.json', roles: { Green: 'body', LightGreen: 'dark', LightYellow: 'belly', Black: 'claw', Red: 'mouth' }, h: 2.5 },
-  trike: { url: 'models/triceratops.json', roles: { Brown: 'body', Purple: 'dark', LightBrown: 'belly' }, h: 1.9 }
+  // realistic textured, rigged models (CC-BY, see models/CREDITS.md); alias = clip to reuse when one is missing
+  raptor: { url: 'models/dino_raptor.json', keep: true, head: /Head_Top/, yawOff: 1.04, h: 2.0, alias: { Death: 'Slide', Walk: 'Run' } },
+  trex: { url: 'models/dino_trex.json', keep: true, head: /^head_/, h: 1.85, alias: { Idle: 'Run', Attack: 'Run', Jump: 'Run', Death: 'Run', Walk: 'Run' } },
+  anky: { url: 'models/dino_anky.json', keep: true, head: /head/i, h: 1.45, alias: { Jump: 'Run', Death: 'Idle', Slide: 'Walk' } },
+  trike: { url: 'models/dino_trike.json', keep: true, h: 2.2, alias: { Idle: 'Walk', Run: 'Walk', Attack: 'Walk' } }
 };
-const VILLAIN_PAL = { body: 0x3e342a, dark: 0x5a1a10, belly: 0x9a8466, eye: 0xff2a10, claw: 0x0b0908, mouth: 0x7a0c0c };
+const VILLAIN_PAL = { body: 0x3e342a, dark: 0x5a1a10, belly: 0x9a8466, eye: 0xff2a10, claw: 0x0b0908, mouth: 0x7a0c0c, tint: 0x5a4a3a, tintAmt: 0.55 };
 // Models ship as glTF JSON with base64 buffers. Some hosts (the web preview) block fetching data: URLs,
 // so decode the buffer here and hand the loader an in-memory GLB instead.
 function jsonToGlb(j) {
@@ -1447,9 +1449,26 @@ function makeInstance(gltf, key, pal, height, rootScale, emissiveEyes) {
   const mk2 = (c, r = 0.62) => { const x = new THREE.MeshStandardMaterial({ color: lin(c), roughness: r, metalness: 0 }); x.envMapIntensity = 0.35; return x; };
   const mats = { body: mk2(pal.body), dark: mk2(pal.dark, 0.55), belly: mk2(pal.belly, 0.7), eye: mk2(pal.eye, 0.15), claw: mk2(pal.claw || 0x151210, 0.35), mouth: mk2(pal.mouth || 0x7a1a1a, 0.4) };
   mats.eye.emissive = lin(pal.eye || 0x222222); mats.eye.emissiveIntensity = emissiveEyes ? 1.2 : 0.3;
+  const tintU = { uTint: { value: new THREE.Color(1, 1, 1) }, uTintAmt: { value: 0 } };
   if (spec.keep) {
-    // textured, realistic model: keep its own painted skin, just tune the material
-    m.traverse((o) => { if (o.isMesh) { o.material.envMapIntensity = 0.45; o.material.roughness = 0.68; mats.body = o.material; o.castShadow = true; o.frustumCulled = false; } });
+    // textured, realistic model: keep its painted skin; a shader tint recolours it per character
+    const seen = new Set();
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.frustumCulled = false;
+      const ml = Array.isArray(o.material) ? o.material : [o.material];
+      for (const x of ml) {
+        if (seen.has(x)) continue; seen.add(x);
+        x.envMapIntensity = 0.45; x.metalness = 0; x.roughness = Math.max(0.55, x.roughness === undefined ? 0.7 : x.roughness); x.side = THREE.FrontSide;
+        x.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, tintU);
+          sh.fragmentShader = 'uniform vec3 uTint; uniform float uTintAmt;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+            '#include <map_fragment>\n  { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (0.22 + l * 1.9), uTintAmt); }');
+        };
+        x.customProgramCacheKey = () => 'dinoTint';
+        mats.body = x;
+      }
+    });
   } else m.traverse((o) => { if (o.isMesh) { o.material = mats[spec.roles[o.material.name] || 'body']; o.castShadow = true; o.frustumCulled = false; } });
   // face -z and stand on the ground at the wanted height, whatever the source orientation was
   m.updateMatrixWorld(true);
@@ -1457,11 +1476,13 @@ function makeInstance(gltf, key, pal, height, rootScale, emissiveEyes) {
   const box = new THREE.Box3(), v = new THREE.Vector3();
   m.traverse((o) => { if (o.isBone) box.expandByPoint(o.getWorldPosition(v)); });
   const c = box.getCenter(new THREE.Vector3());
-  try { addEyes(m, emissiveEyes); } catch (e) { /* eyes are optional */ }
-  const head = m.getObjectByName('Head'); const hp = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 0, 1);
+  if (!spec.keep) try { addEyes(m, emissiveEyes); } catch (e) { /* eyes are optional */ }
+  let head = m.getObjectByName('Head');
+  if (spec.head) m.traverse((o) => { if (!head && o.isBone && spec.head.test(o.name)) head = o; });
+  const hp = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 0, 1);
   const dx = hp.x - c.x, dz = hp.z - c.z;
   const pivot = new THREE.Group(); pivot.add(m);
-  pivot.rotation.y = PI - Math.atan2(dx, dz);
+  pivot.rotation.y = (spec.yaw !== undefined ? spec.yaw : PI - Math.atan2(dx, dz)) + (spec.yawOff || 0);
   const s = height / ((box.max.y - box.min.y) * 1.08 * rootScale);   // bones sit ~8% inside the skin
   if (!spec.keep) {
     let objMax = 0; m.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); const z = o.geometry.boundingBox.getSize(new THREE.Vector3()); objMax = Math.max(objMax, z.x, z.y, z.z); } });
@@ -1473,8 +1494,10 @@ function makeInstance(gltf, key, pal, height, rootScale, emissiveEyes) {
   }
   pivot.scale.setScalar(s);
   m.position.set(-c.x, -box.min.y, -c.z);
-  const inst = { model: pivot, inner: m, mats, mixer: new THREE.AnimationMixer(m), actions: {}, anim: null, key, baseScale: s, keep: !!spec.keep };
-  for (const clip of gltf.animations) inst.actions[clip.name.replace(/^.*[_|]/, '')] = inst.mixer.clipAction(clip);
+  const inst = { model: pivot, inner: m, mats, tintU, head, mixer: new THREE.AnimationMixer(m), actions: {}, anim: null, key, baseScale: s, keep: !!spec.keep };
+  const clips = {};
+  for (const clip of gltf.animations) { const n = clip.name.replace(/^.*[_|]/, ''); clips[n] = clip; inst.actions[n] = inst.mixer.clipAction(clip); }
+  for (const [k, v] of Object.entries(spec.alias || {})) if (!inst.actions[k] && clips[v]) inst.actions[k] = inst.mixer.clipAction(clips[v].clone());
   for (const k of ['Jump', 'Death', 'Attack']) if (inst.actions[k]) { inst.actions[k].setLoop(THREE.LoopOnce, 1); inst.actions[k].clampWhenFinished = true; }
   return inst;
 }
@@ -1483,7 +1506,7 @@ function useInstance(rig, inst) {
   if (!inst.model.parent) rig.root.add(inst.model);
   inst.model.visible = true;
   rig.body.visible = false;
-  Object.assign(rig, { model: inst.model, mmats: inst.mats, mixer: inst.mixer, actions: inst.actions, anim: null, baseScale: inst.baseScale });
+  Object.assign(rig, { model: inst.model, mmats: inst.mats, mixer: inst.mixer, actions: inst.actions, anim: null, baseScale: inst.baseScale, key: inst.key });
   inst.mixer.stopAllAction(); playAnim(rig, 'Idle', 0);
 }
 function playAnim(rig, name, fade = 0.2) {
@@ -1497,7 +1520,11 @@ const GLTF_CACHE = {};
 const heroInst = {};
 function paintInstance(inst, pal) {
   const m = inst.mats;
-  if (inst.keep) { m.body.color.setHex(pal.tint || 0xffffff); return; }
+  if (inst.keep) {
+    if (pal.tint !== undefined) inst.tintU.uTint.value.copy(lin(pal.tint));
+    inst.tintU.uTintAmt.value = pal.tint !== undefined ? (pal.tintAmt !== undefined ? pal.tintAmt : 0.7) : 0;
+    return;
+  }
   for (const k of ['body', 'dark', 'belly', 'eye', 'claw', 'mouth']) if (pal[k] !== undefined) m[k].color.copy(lin(pal[k]));
   m.eye.emissive.copy(lin(pal.eye));
 }
@@ -1594,8 +1621,8 @@ async function loadModels() {
     const sk = SKINS[profile.skin];
     const [hero, vg] = await Promise.all([heroFor(profile.skin), loadGLTF(DINO_MODELS.trex.url)]);
     dino.mixer = true; useInstance(dino, hero);
-    const vi = makeInstance(vg, 'trex', VILLAIN_PAL, 3.3, 1.12, true);
-    useInstance(villain, vi); villain.headBone = vi.inner.getObjectByName('Head');
+    const vi = makeInstance(vg, 'trex', VILLAIN_PAL, 3.3, 1.12, true); paintInstance(vi, VILLAIN_PAL);
+    useInstance(villain, vi); villain.headBone = vi.head || vi.inner.getObjectByName('Head');
   } catch (e) { console.warn('Rigged models unavailable, using built-in dinos', e); dino.mixer = null; }
   await loadScenery();
   await initWildlife();
@@ -1625,7 +1652,7 @@ async function initWildlife() {
 function respawnWild(w, first) {
   const side = Math.random() < 0.5 ? -1 : 1;
   w.wd = distance + (first ? R(30, 160) : R(110, 190)); w.x = side * R(10, 17);
-  w.mode = Math.random() < 0.55 ? 'Walk' : 'Idle';
+  w.mode = w.inst.key === 'trike' || Math.random() < 0.55 ? 'Walk' : 'Idle';
   w.heading = w.mode === 'Walk' ? (Math.random() < 0.5 ? PI : side > 0 ? -PI / 2 - 0.3 : PI / 2 + 0.3) : R(0, PI * 2);
   w.sp = w.mode === 'Walk' ? R(1.2, 2.2) : 0;
   w.anim = null; w.inst.mixer.stopAllAction();
@@ -2573,6 +2600,7 @@ function wireAds() {
   });
   click('setPrivacy', () => { $('privFrame').src = 'privacy.html'; $('privacy').hidden = false; });
   click('privClose', () => { $('privacy').hidden = true; });
+  click('setCredits', () => { $('privFrame').src = 'credits.html'; $('privacy').hidden = false; });
   click('setAdChoices', () => Ads.showPrivacyOptions());
   click('rvWatch', acceptRevive);
   click('rvSkip', declineRevive);
@@ -2844,12 +2872,12 @@ function animateDino(dt) {
   else tgt = poseIdle(t, false);
   if (dino.mixer) {
     let want = 'Idle', ts = 1;
-    if (state === 'playing' || state === 'paused') { want = air ? 'Jump' : 'Run'; ts = air ? 1.55 : clamp(speed / 14, 0.75, 1.7); }
+    if (state === 'playing' || state === 'paused') { want = air ? 'Jump' : slideT > 0 && dino.actions.Slide && dino.key !== 'anky' ? 'Slide' : 'Run'; ts = air ? 1.55 : want === 'Slide' ? 1.6 : clamp(speed / 14, 0.75, 1.7); }
     else if (state === 'dying' || state === 'over') want = 'Death';
     else { roarT -= dt; if (roarT <= 0 && dino.anim === 'Idle') { roarT = R(5, 8); playAnim(dino, 'Attack', 0.2); } if (dino.anim === 'Attack' && dino.actions.Attack.time >= dino.actions.Attack.getClip().duration - 0.01) playAnim(dino, 'Idle', 0.3); want = dino.anim === 'Attack' ? 'Attack' : 'Idle'; }
     animateModel(dino, state === 'paused' ? 0 : dt, want, ts);
     const sl = slideT > 0 && !air && state === 'playing';
-    dino.model.scale.y = damp(dino.model.scale.y, dino.baseScale * (sl ? 0.55 : 1), 18, dt);
+    dino.model.scale.y = damp(dino.model.scale.y, dino.baseScale * (sl ? (dino.anim === 'Slide' ? 0.75 : 0.55) : 1), 18, dt);
     dino.model.rotation.x = damp(dino.model.rotation.x, sl ? 0.12 : 0, 14, dt);
   } else {
     if (state !== 'paused') blendPose(dino.cur, tgt, 1 - Math.exp(-(air || slideT > 0 ? 16 : 12) * dt));
