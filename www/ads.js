@@ -5,8 +5,7 @@
  * (preview) it shows a short "demo ad" card instead, so the flow can be tried. */
 'use strict';
 const AD_TEST_IDS = { rewarded: 'ca-app-pub-3940256099942544/5224354917', interstitial: 'ca-app-pub-3940256099942544/1033173712', banner: 'ca-app-pub-3940256099942544/6300978111' };
-// banner: paste the live Banner ad unit id here; until then live builds show no banner (test mode shows Google's test banner)
-const AD_LIVE_IDS = { rewarded: 'ca-app-pub-9774007340367382/9354970510', interstitial: 'ca-app-pub-9774007340367382/1685906041', banner: '' };
+const AD_LIVE_IDS = { rewarded: 'ca-app-pub-9774007340367382/9354970510', interstitial: 'ca-app-pub-9774007340367382/1685906041', banner: 'ca-app-pub-9774007340367382/4366175165' };
 // Developer test mode (Settings: tap the "ADS" line 7 times) shows Google test
 // ads on this device only, so the owner never taps live ads on their own phone.
 const AD_TEST = (() => { try { return localStorage.getItem('diano.adtest') === '1'; } catch (e) { return false; } })();
